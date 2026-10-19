@@ -6,6 +6,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 SubmissionStatus = Literal["pending", "grading", "graded", "error"]
 
+class TaskParams(BaseModel):
+    ntypes: int = Field(..., ge=1, le=15)
+    size: int = Field(..., ge=7, le=80)
+    weather: bool
+    temp: Literal["low", "mid", "high"]
 
 class SubmissionCreate(BaseModel):
     student_external_id: str = Field(..., max_length=64)
@@ -14,6 +19,7 @@ class SubmissionCreate(BaseModel):
     language: Literal["cpp"] = "cpp"
     code: str = Field(..., min_length=1)
     max_score: float = Field(10.0, gt=0)
+    task_params: TaskParams | None = None    # ← новое
 
 
 class SubmissionAccepted(BaseModel):
@@ -39,6 +45,7 @@ class SubmissionResult(BaseModel):
     attempt_number: int
     submitted_at: datetime
     graded_at: datetime | None
+    task_difficulty: float | None
 
 class PlagiarismMatch(BaseModel):
     submission_id: int
@@ -54,3 +61,34 @@ class PlagiarismReport(BaseModel):
     metric: str
     count: int
     matches: list[PlagiarismMatch]
+
+class DynamicsPoint(BaseModel):
+    submission_id: int
+    task_external_id: str
+    score: float
+    max_score: float
+    submitted_at: datetime
+
+
+class StudentDynamics(BaseModel):
+    student_external_id: str
+    points: list[DynamicsPoint]
+    average_score: float
+    trend_delta: float | None
+    submissions_count: int
+
+class SubmissionCode(BaseModel):
+    submission_id: int
+    student_external_id: str
+    task_external_id: str
+    language: str
+    code: str
+    code_size_bytes: int
+    submitted_at: datetime
+
+class TaskRecommendation(BaseModel):
+    student_external_id: str
+    params: TaskParams
+    target_difficulty: float
+    actual_difficulty: float
+    reason: dict

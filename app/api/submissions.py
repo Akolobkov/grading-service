@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import case
 from sqlalchemy import or_, select
 from app.models import PlagiarismPair
-from app.schemas import PlagiarismMatch, PlagiarismReport
+from app.schemas import PlagiarismMatch, PlagiarismReport, SubmissionCode
 from app.config import settings
 from app.database import get_session
 from app.models import Submission
@@ -56,6 +56,16 @@ async def create_submission(
         attempt_number=attempt_number,
         submitted_at=datetime.now(timezone.utc),
     )
+    if payload.task_params:
+        from app.ml.task_difficulty import params_to_eval_dict
+
+        tp = payload.task_params
+        submission.task_ntypes = tp.ntypes
+        submission.task_size = tp.size
+        submission.task_weather = tp.weather
+        submission.task_temp = tp.temp
+        submission.task_difficulty = params_to_eval_dict(tp.model_dump())
+
     db.add(submission)
     await db.commit()
     await db.refresh(submission)
@@ -138,4 +148,23 @@ async def get_plagiarism_report(
         metric="jsd",
         count=len(matches),
         matches=matches,
+    )
+
+@router.get("/{submission_id}/code", response_model=SubmissionCode)
+async def get_submission_code(
+    submission_id: int,
+    db: AsyncSession = Depends(get_session),
+):
+    submission = await db.get(Submission, submission_id)
+    if submission is None:
+        raise HTTPException(404, ...)
+
+    return SubmissionCode(
+        submission_id=submission.id,
+        student_external_id=submission.student_external_id,
+        task_external_id=submission.task_external_id,
+        language=submission.language,
+        code=submission.code,
+        code_size_bytes=submission.code_size_bytes,
+        submitted_at=submission.submitted_at,
     )

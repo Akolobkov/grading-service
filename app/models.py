@@ -10,7 +10,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
-    func,
+    func, Boolean,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -50,6 +50,11 @@ class Submission(Base):
 
     attempt_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
+    task_ntypes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    task_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    task_weather: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    task_temp: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    task_difficulty: Mapped[float | None] = mapped_column(Float, nullable=True)
     submitted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -64,6 +69,7 @@ class Submission(Base):
         Index("ix_submissions_code_hash", "code_hash"),
         Index("ix_submissions_tokens_hash", "tokens_hash"),
         Index("ix_submissions_status", "status"),
+        Index("ix_submissions_task_difficulty", "task_difficulty"),
     )
 
 
