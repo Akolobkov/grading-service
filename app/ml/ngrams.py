@@ -2,7 +2,6 @@ from collections import Counter
 
 
 def build_ngrams(tokens: list[str], n: int = 3) -> Counter:
-    """Считает частоты n-грамм токенов."""
     if len(tokens) < n:
         return Counter()
     return Counter(

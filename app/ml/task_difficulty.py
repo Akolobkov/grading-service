@@ -30,8 +30,4 @@ def eval_to_params(eval):
     return ans
 
 def params_to_eval_dict(params: dict) -> float:
-    """
-    Обёртка над params_to_eval для pydantic-модели (model_dump()).
-    Принимает dict с ключами ntypes/size/weather/temp.
-    """
     return params_to_eval(params)

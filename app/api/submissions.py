@@ -55,6 +55,11 @@ async def create_submission(
         max_score=payload.max_score,
         attempt_number=attempt_number,
         submitted_at=datetime.now(timezone.utc),
+        measurements=(
+            [m.model_dump() for m in payload.measurements]
+            if payload.measurements
+            else None
+        ),
     )
     if payload.task_params:
         from app.ml.task_difficulty import params_to_eval_dict
@@ -84,7 +89,22 @@ async def get_submission(
     submission_id: int,
     db: AsyncSession = Depends(get_session),
 ) -> SubmissionResult:
-    submission = await db.get(Submission, submission_id)
+    from sqlalchemy.orm import load_only
+
+    submission = await db.get(
+        Submission, submission_id,
+        options=[load_only(
+            Submission.id, Submission.student_external_id, Submission.task_external_id,
+            Submission.group_external_id, Submission.language, Submission.status,
+            Submission.score, Submission.max_score, Submission.feedback,
+            Submission.error_message, Submission.parser_version, Submission.model_version,
+            Submission.attempt_number, Submission.submitted_at, Submission.graded_at,
+            Submission.task_difficulty,
+            Submission.functional_score, Submission.functional_metrics,
+            Submission.functional_error, Submission.functional_version,
+            Submission.lint_score, Submission.lint_feedback, Submission.lint_version,
+        )],
+    )
     if submission is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

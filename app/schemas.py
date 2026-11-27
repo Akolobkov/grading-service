@@ -6,6 +6,40 @@ from pydantic import BaseModel, ConfigDict, Field
 
 SubmissionStatus = Literal["pending", "grading", "graded", "error"]
 
+class Measurement(BaseModel):
+    case_id: int | None = None
+    input_size: int | None = Field(None, gt=0)
+    time_ms: float = Field(..., gt=0)
+    memory_kb: float = Field(..., gt=0)
+
+
+FunctionalError = Literal[
+    "no_measurements", "insufficient_data", "invalid_measurements"
+]
+
+
+class FunctionalMetrics(BaseModel):
+    max_time_ms: float
+    max_memory_kb: float
+    measurements_count: int
+    input_size: int | None = None
+    complexity_hint: Literal["linear", "quadratic", "unknown"] | None = None
+
+
+class LintWarning(BaseModel):
+    rule_id: str
+    severity: Literal["error", "warning", "note"]
+    line: int | None = None
+    message: str
+    explanation: str | None = None
+    how_to_fix: str | None = None
+
+
+class LintSummary(BaseModel):
+    total: int
+    by_severity: dict[str, int]
+    with_explanation: int
+    coverage: float
 class TaskParams(BaseModel):
     ntypes: int = Field(..., ge=1, le=15)
     size: int = Field(..., ge=7, le=80)
@@ -19,7 +53,8 @@ class SubmissionCreate(BaseModel):
     language: Literal["cpp"] = "cpp"
     code: str = Field(..., min_length=1)
     max_score: float = Field(10.0, gt=0)
-    task_params: TaskParams | None = None    # ← новое
+    task_params: TaskParams | None = None
+    measurements: list[Measurement] | None = Field(None, min_length=1)
 
 
 class SubmissionAccepted(BaseModel):
@@ -46,6 +81,14 @@ class SubmissionResult(BaseModel):
     submitted_at: datetime
     graded_at: datetime | None
     task_difficulty: float | None
+    score_kind: Literal["quality"] = "quality"   # явно: score = quality
+    functional_score: float | None = None
+    functional_metrics: FunctionalMetrics | None = None
+    functional_error: FunctionalError | None = None
+    lint_feedback: dict | None = None
+    lint_errors: list[str] | None = None
+    functional_version: str | None = None
+    lint_version: str | None = None
 
 class PlagiarismMatch(BaseModel):
     submission_id: int
@@ -92,3 +135,6 @@ class TaskRecommendation(BaseModel):
     target_difficulty: float
     actual_difficulty: float
     reason: dict
+
+# --- новые типы ---
+

@@ -9,14 +9,9 @@ import hashlib
 import json
 from app.ml.tokenizer import tokenize
 async def grade(db: AsyncSession, submission: Submission) -> None:
-    """Оркестрация оценки: парсинг → ML → сохранение результата."""
-    # Метрики для feedback (модель внутри тоже вызовет парсер — это её право)
     metrics = parser_adapter.parse(submission.code)
-
-    # ML ставит оценку в шкале 1..10
     raw_score, _ = ml_adapter.predict(submission.code)
 
-    # Приводим к шкале задания
     if submission.max_score == 10:
         submission.score = float(raw_score)
     else:

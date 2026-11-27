@@ -13,11 +13,6 @@ class CodeQualityAnalyzer:
         self.scaler = joblib.load(scaler_path)
 
     def predict_quality(self, code: str) -> tuple[int, dict]:
-        """
-        Возвращает (score, metrics).
-        score — целое от 1 до 10.
-        metrics — сырые метрики парсера (для feedback).
-        """
         parser = CParser(code)
         metrics = parser.extract_metrics()
 

@@ -386,36 +386,31 @@ class CParser:
             self.stats['meaningful_comment_ratio'] = 0
             return
 
-        # Считаем полезные и бесполезные
         useless = 0
         useful = 0
 
         for comment in comment_lines:
             comment_lower = comment.lower()
 
-            # Проверка на бесполезность
             is_useless = any(re.search(p, comment_lower) for p in useless_patterns)
-            # Проверка на полезность
+
             is_useful = any(re.search(p, comment_lower) for p in useful_patterns)
 
-            # Слишком короткий комментарий (< 10 символов) и не специальный
             if len(comment) < 10 and not is_useful:
                 useless += 1
             elif is_useless:
                 useless += 1
-            elif is_useful or len(comment) > 30:  # Длинные комментарии обычно полезны
+            elif is_useful or len(comment) > 30:
                 useful += 1
 
         self.stats['meaningful_comment_ratio'] = useful / max(1, len(comment_lines))
         self.stats['useless_comment_count'] = useless
     def _analyze_formatting(self):
         """Анализ форматирования кода"""
-        # Длинные строки
         self.stats['lines_over_80'] = sum(1 for l in self.lines if len(l.rstrip()) > 80)
         self.stats['lines_over_100'] = sum(1 for l in self.lines if len(l.rstrip()) > 100)
         self.stats['lines_over_120'] = sum(1 for l in self.lines if len(l.rstrip()) > 120)
 
-        # Пустые строки внутри функций
         empty_in_func = 0
         in_function = False
         for line in self.lines:

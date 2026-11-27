@@ -5,7 +5,6 @@ from app.ml.analyzer import CodeQualityAnalyzer
 
 @lru_cache(maxsize=1)
 def _get_analyzer() -> CodeQualityAnalyzer:
-    """Ленивая инициализация: модель грузится один раз на процесс."""
     return CodeQualityAnalyzer(
         model_path=settings.ml_model_path,
         scaler_path=settings.ml_scaler_path,
@@ -13,5 +12,4 @@ def _get_analyzer() -> CodeQualityAnalyzer:
 
 
 def predict(code: str) -> tuple[int, dict]:
-    """Возвращает (score, metrics)."""
     return _get_analyzer().predict_quality(code)
