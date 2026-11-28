@@ -81,12 +81,12 @@ class SubmissionResult(BaseModel):
     submitted_at: datetime
     graded_at: datetime | None
     task_difficulty: float | None
-    score_kind: Literal["quality"] = "quality"   # явно: score = quality
+    score_kind: Literal["quality"] = "quality"
     functional_score: float | None = None
-    functional_metrics: FunctionalMetrics | None = None
+    functional_metrics: dict | None = None
     functional_error: FunctionalError | None = None
+    lint_score: float | None = None
     lint_feedback: dict | None = None
-    lint_errors: list[str] | None = None
     functional_version: str | None = None
     lint_version: str | None = None
 

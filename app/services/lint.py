@@ -176,6 +176,7 @@ def score_lint(warnings: list[dict]) -> tuple[float, dict, list[dict]]:
         "by_severity": by_sev,
         "with_explanation": with_expl,
         "coverage": round(with_expl / len(warnings), 3) if warnings else 1.0,
+        "total_weight": round(total_weight, 2),
     }
     return score, summary, detailed
 

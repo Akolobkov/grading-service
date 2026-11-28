@@ -69,7 +69,7 @@ async def create_submission(
         submission.task_size = tp.size
         submission.task_weather = tp.weather
         submission.task_temp = tp.temp
-        submission.task_difficulty = params_to_eval_dict(tp.model_dump())
+        submission.task_difficulty = round(params_to_eval_dict(tp.model_dump()), 2)
 
     db.add(submission)
     await db.commit()

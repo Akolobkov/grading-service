@@ -166,6 +166,36 @@ LINT_EXPLANATIONS: dict[str, dict[str, str]] = {
         "why": "c_str() создаёт временную строку — лишнее копирование.",
         "fix": "Передавайте std::string по константной ссылке, не превращайте в const char*.",
     },
+    "cstyleCast": {
+        "title": "C-style приведение типов",
+        "why": (
+            "Приведение в стиле C ((int*)p) небезопасно: оно может быть "
+            "static_cast, const_cast, reinterpret_cast или их комбинацией — "
+            "компилятор не проверяет корректность."
+        ),
+        "fix": "Используйте явные приведения: static_cast, const_cast, reinterpret_cast.",
+    },
+    "unusedAllocatedMemory": {
+        "title": "Выделенная память не используется",
+        "why": (
+            "Память выделена, но не используется и не освобождается. "
+            "Это утечка и лишний расход памяти."
+        ),
+        "fix": "Удалите выделение или используйте память по назначению и освободите её.",
+    },
+    "unassignedVariable": {
+        "title": "Переменной не присвоено значение",
+        "why": "Переменная объявлена, но значение не присвоено. При чтении будет мусор.",
+        "fix": "Присвойте значение при объявлении или до первого использования.",
+    },
+    "constVariablePointer": {
+        "title": "Указатель может быть указателем на const",
+        "why": (
+            "Указатель не изменяет данные, на которые указывает, но не помечен const. "
+            "Это снижает читаемость."
+        ),
+        "fix": "Добавьте const: const int* p вместо int* p.",
+    },
 }
 
 # Fallback для неизвестных rule_id — чтобы студент не видел голый идентификатор
@@ -206,6 +236,10 @@ CATEGORY_WEIGHT: dict[str, float] = {
     "useStlAlgorithm": 0.5,
     "stlIfFind": 1.0,
     "stlcstrParam": 1.0,
+    "cstyleCast": 1.5,
+    "unusedAllocatedMemory": 2.0,
+    "unassignedVariable": 2.0,
+    "constVariablePointer": 0.5,
 }
 
 DEFAULT_CATEGORY_WEIGHT: float = 1.5
