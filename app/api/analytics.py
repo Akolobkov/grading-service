@@ -9,6 +9,16 @@ from app.schemas import DynamicsPoint, StudentDynamics
 router = APIRouter(prefix="/students", tags=["analytics"])
 
 
+def _trend(values: list[float]) -> float | None:
+    """Разница среднего второй половины и первой. None, если < 2 точек."""
+    if len(values) < 2:
+        return None
+    mid = len(values) // 2
+    first = sum(values[:mid]) / len(values[:mid])
+    second = sum(values[mid:]) / len(values[mid:])
+    return round(second - first, 2)
+
+
 @router.get("/{student_external_id}/dynamics", response_model=StudentDynamics)
 async def get_student_dynamics(
     student_external_id: str,
@@ -17,7 +27,7 @@ async def get_student_dynamics(
     db: AsyncSession = Depends(get_session),
 ) -> StudentDynamics:
     """
-    Возвращает временной ряд оценок студента.
+    Временной ряд оценок студента по трём осям: quality, lint, functional.
     Точки отсортированы по времени (старые → новые).
     """
     stmt = (
@@ -27,11 +37,10 @@ async def get_student_dynamics(
             Submission.status == "graded",
             Submission.score.isnot(None),
         )
-        .order_by(Submission.submitted_at.asc())
-        .limit(limit)
     )
     if task_external_id:
         stmt = stmt.where(Submission.task_external_id == task_external_id)
+    stmt = stmt.order_by(Submission.submitted_at.asc()).limit(limit)
 
     rows = (await db.execute(stmt)).scalars().all()
 
@@ -40,24 +49,34 @@ async def get_student_dynamics(
             submission_id=s.id,
             task_external_id=s.task_external_id,
             score=s.score,
+            lint_score=s.lint_score,              # ← добавить
+            functional_score=s.functional_score,  # ← добавить
             max_score=s.max_score,
             submitted_at=s.submitted_at,
         )
         for s in rows
     ]
 
-    if points:
-        scores = [p.score for p in points]
-        average = sum(scores) / len(scores)
-        trend = scores[-1] - scores[0] if len(scores) > 1 else None
-    else:
-        average = 0.0
-        trend = None
+    # Нормализованный score (score / max_score) — для среднего/тренда
+    scores_norm = [
+        (p.score / p.max_score if p.max_score > 0 else None) for p in points
+    ]
+    scores_norm = [v for v in scores_norm if v is not None]
+    lint_scores = [p.lint_score for p in points if p.lint_score is not None]
+    functional_scores = [p.functional_score for p in points if p.functional_score is not None]
+
+    average_score = round(sum(scores_norm) / len(scores_norm), 2) if scores_norm else 0.0
+    average_lint = round(sum(lint_scores) / len(lint_scores), 2) if lint_scores else None
+    average_functional = round(sum(functional_scores) / len(functional_scores), 2) if functional_scores else None
 
     return StudentDynamics(
         student_external_id=student_external_id,
         points=points,
-        average_score=round(average, 2),
-        trend_delta=round(trend, 2) if trend is not None else None,
+        average_score=average_score,
+        average_lint_score=average_lint,              # ← добавить
+        average_functional_score=average_functional,  # ← добавить
+        trend_delta=_trend(scores_norm) if scores_norm else None,
+        trend_delta_lint=_trend(lint_scores) if lint_scores else None,          # ← добавить
+        trend_delta_functional=_trend(functional_scores) if functional_scores else None,  # ← добавить
         submissions_count=len(points),
     )

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.common import SubmissionStatus, TaskParams
 from app.schemas.measurement import Measurement
@@ -35,7 +35,6 @@ class SubmissionResult(BaseModel):
     status: SubmissionStatus
     score: float | None
     max_score: float
-    feedback: dict | None
     error_message: str | None
     parser_version: str | None
     model_version: str | None
@@ -48,9 +47,12 @@ class SubmissionResult(BaseModel):
     functional_metrics: FunctionalMetrics | None = None
     functional_error: FunctionalError | None = None
     lint_score: float | None = None
-    lint_feedback: dict | None = None
+    lint_summary: dict | None = None
     functional_version: str | None = None
     lint_version: str | None = None
+
+    # Служебное: читается из ORM, но не отдаётся в JSON
+    lint_feedback: dict | None = Field(default=None, exclude=True)
 
     @field_validator("functional_metrics", mode="before")
     @classmethod
@@ -58,6 +60,18 @@ class SubmissionResult(BaseModel):
         if isinstance(v, dict):
             return FunctionalMetrics(**v)
         return v
+
+    @model_validator(mode="after")
+    def _fill_lint_summary(self):
+        if self.lint_summary is None and self.lint_feedback:
+            self.lint_summary = self.lint_feedback.get("summary")
+        return self
+
+
+class SubmissionDetails(SubmissionResult):
+    """Карточка + полные детали."""
+    feedback: dict | None = None
+    lint_feedback: dict | None = None   # ← переопределяет exclude=True
 
 
 class SubmissionStatusResult(BaseModel):

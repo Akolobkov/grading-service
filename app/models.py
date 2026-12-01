@@ -1,5 +1,4 @@
 from datetime import datetime
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy import text
 from sqlalchemy import (
     BigInteger,
@@ -53,6 +52,10 @@ class Submission(Base):
 
     task_ntypes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     task_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    task_rows: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    task_cols: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    task_nptypes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    task_perc: Mapped[int | None] = mapped_column(Integer, nullable=True)
     task_weather: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     task_temp: Mapped[str | None] = mapped_column(String(8), nullable=True)
     task_difficulty: Mapped[float | None] = mapped_column(Float, nullable=True)

@@ -19,7 +19,6 @@ async def create_submission(
     request: Request,
     db: AsyncSession = Depends(get_session),
 ) -> SubmissionAccepted:
-    # 1. Проверяем размер кода
     code_size_bytes = len(payload.code.encode("utf-8"))
     if code_size_bytes > settings.max_code_size_bytes:
         raise HTTPException(
@@ -27,10 +26,8 @@ async def create_submission(
             detail=f"Code size {code_size_bytes} exceeds limit {settings.max_code_size_bytes}",
         )
 
-    # 2. Считаем хэш
     code_hash = hashlib.sha256(payload.code.encode("utf-8")).hexdigest()
 
-    # 3. Определяем номер попытки
     count_stmt = select(func.count()).select_from(Submission).where(
         Submission.student_external_id == payload.student_external_id,
         Submission.task_external_id == payload.task_external_id,
@@ -38,7 +35,6 @@ async def create_submission(
     existing = (await db.execute(count_stmt)).scalar_one()
     attempt_number = existing + 1
 
-    # 4. Создаём запись
     submission = Submission(
         student_external_id=payload.student_external_id,
         task_external_id=payload.task_external_id,
@@ -61,8 +57,12 @@ async def create_submission(
         from app.ml.task_difficulty import params_to_eval_dict
 
         tp = payload.task_params
+        submission.task_size = tp.rows * tp.cols
+        submission.task_rows = tp.rows
+        submission.task_cols = tp.cols
         submission.task_ntypes = tp.ntypes
-        submission.task_size = tp.size
+        submission.task_nptypes = tp.nptypes
+        submission.task_perc = tp.perc
         submission.task_weather = tp.weather
         submission.task_temp = tp.temp
         submission.task_difficulty = round(params_to_eval_dict(tp.model_dump()), 2)
@@ -71,7 +71,6 @@ async def create_submission(
     await db.commit()
     await db.refresh(submission)
 
-    # Ставим задачу в очередь через уже созданный пул
     await request.app.state.arq_redis.enqueue_job("grade_submission", submission.id)
 
     return SubmissionAccepted(

@@ -15,8 +15,5 @@ async def get_submission(
 ) -> SubmissionResult:
     submission = await db.get(Submission, submission_id)
     if submission is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Submission {submission_id} not found",
-        )
+        raise HTTPException(404, f"Submission {submission_id} not found")
     return SubmissionResult.model_validate(submission, from_attributes=True)
