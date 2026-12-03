@@ -57,10 +57,8 @@ def js_divergence(counter_a: Counter, counter_b: Counter) -> float:
     if not p or not q:
         return float("inf")
 
-    # Объединение ключей
     keys = set(p) | set(q)
 
-    # Смешанное распределение m = (p + q) / 2
     m = {
         k: (p.get(k, _EPSILON) + q.get(k, _EPSILON)) / 2
         for k in keys

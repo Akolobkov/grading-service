@@ -16,7 +16,6 @@ class CodeQualityAnalyzer:
         parser = CParser(code)
         metrics = parser.extract_metrics()
 
-        # Явный порядок колонок — критично для scaler и модели
         df = pd.DataFrame([metrics])[FEATURE_ORDER]
 
         scaled = self.scaler.transform(df)

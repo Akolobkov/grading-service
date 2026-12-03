@@ -10,8 +10,7 @@ logger = logging.getLogger(__name__)
 
 FUNCTIONAL_VERSION = "functional-v0.1"
 MAX_FUNCTIONAL_SCORE = 10.0
-MIN_GROUP_SIZE = 10          # меньше — insufficient_data
-# Пороги: на p50 — 10 баллов, на p90 — 0. Между — линейно.
+MIN_GROUP_SIZE = 10        
 P50_QUANTILE = 0.5
 P90_QUANTILE = 0.9
 

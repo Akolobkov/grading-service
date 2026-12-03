@@ -152,34 +152,27 @@ class CParser:
         return lev_sim * 0.3 + seq_sim * 0.4 + ngram_sim * 0.3
 
     def _is_confusing_pair(self, name1: str, name2: str) -> bool:
-        """Проверка на запутывающие пары (частая ошибка новичков)"""
-
-        # Паттерн 1: value1 и value2
+        """Проверка на запутывающие пары """
         if re.match(r'^\w+1$', name1) and re.match(r'^\w+2$', name2):
-            # Проверяем, что основа одинаковая
-            base1 = name1[:-1]  # убираем '1'
-            base2 = name2[:-1]  # убираем '2'
+            base1 = name1[:-1]
+            base2 = name2[:-1]
             if base1 == base2:
                 return True
 
-        # Паттерн 2: i1 и j1, i2 и j2
         if re.match(r'^[ij]\d+$', name1) and re.match(r'^[ij]\d+$', name2):
             num1 = re.search(r'\d+$', name1).group()
             num2 = re.search(r'\d+$', name2).group()
-            if num1 == num2:  # i1 и j1
+            if num1 == num2:
                 return True
 
-        # Паттерн 3: temp и tmp
         temp_variants = ['temp', 'tmp', 'temporary']
         if name1 in temp_variants and name2 in temp_variants and name1 != name2:
             return True
 
-        # Паттерн 4: arr и array
         arr_variants = ['arr', 'array', 'arrray']
         if name1 in arr_variants and name2 in arr_variants and name1 != name2:
             return True
 
-        # Паттерн 5: user_name и username (убираем подчеркивание)
         if '_' in name1 and '_' not in name2:
             if name1.replace('_', '') == name2:
                 return True
@@ -213,14 +206,11 @@ class CParser:
                     self.lists['similar_pairs'].append((var1, var2, sim))
 
         if similarities:
-            # Средняя схожесть (чем ниже, тем лучше)
             avg_similarity = sum(similarities) / len(similarities)
 
-            # Доля слишком похожих пар (>0.7)
             too_similar = [s for s in similarities if s > 0.7]
             too_similar_ratio = len(too_similar) / len(similarities)
 
-            # Максимальная схожесть
             max_similarity = max(similarities)
 
             self.stats['naming_similarity_score'] = avg_similarity
@@ -251,7 +241,6 @@ class CParser:
             self.stats['avg_identifier_len'] = 0
             return
 
-        # Определяем осмысленные имена (длина > 2 или не счетчик цикла)
         loop_counters = {'i', 'j', 'k', 'n', 'm', 'x', 'y', 'z'}
         meaningful = [id for id in real_identifiers
                       if len(id) > 2 or id not in loop_counters]
@@ -334,32 +323,29 @@ class CParser:
 
     def _analyze_comment_meaningfulness(self):
         """Анализ осмысленности комментариев"""
-
-        # Бесполезные комментарии (говорят очевидное)
         useless_patterns = [
-            r'//\s*счетчик\s*$',  # // счетчик
-            r'//\s*переменная\s*$',  # // переменная
-            r'//\s*временная\s*$',  # // временная
-            r'//\s*for\s*$',  # // for
-            r'//\s*if\s*$',  # // if
-            r'//\s*начало\s*$',  # // начало
-            r'//\s*конец\s*$',  # // конец
-            r'//\s*условие\s*$',  # // условие
-            r'//\s*цикл\s*$',  # // цикл
-            r'//\s*\d+\s*$',  # // 123
+            r'//\s*счетчик\s*$',
+            r'//\s*переменная\s*$',
+            r'//\s*временная\s*$',
+            r'//\s*for\s*$',
+            r'//\s*if\s*$',
+            r'//\s*начало\s*$',
+            r'//\s*конец\s*$',
+            r'//\s*условие\s*$',
+            r'//\s*цикл\s*$',
+            r'//\s*\d+\s*$',
         ]
 
-        # Полезные комментарии (объясняют почему)
         useful_patterns = [
-            r'//\s*потому что',  # // потому что
-            r'//\s*так как',  # // так как
-            r'//\s*чтобы',  # // чтобы
-            r'//\s*иначе',  # // иначе
-            r'//\s*если',  # // если (в смысле объяснения)
+            r'//\s*потому что',
+            r'//\s*так как',
+            r'//\s*чтобы',
+            r'//\s*иначе',
+            r'//\s*если',
             r'//\s*TODO',
             r'//\s*FIXME',
-            r'//\s*важно',  # // важно
-            r'//\s*внимание',  # // внимание
+            r'//\s*важно',
+            r'//\s*внимание',
         ]
 
         comment_lines = []

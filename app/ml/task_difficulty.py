@@ -3,8 +3,7 @@ from dataclasses import dataclass
 
 def params_to_eval(params: dict) -> float:
     """
-    Прямая формула сложности. params — dict с rows/cols/ntypes/nptypes/perc/weather/temp.
-    Диапазон [0, 1].
+    Прямая формула. params — dict с rows/cols/ntypes/nptypes/perc/weather/temp.
     """
     rows = params["rows"]
     cols = params["cols"]
@@ -35,9 +34,9 @@ def params_to_eval(params: dict) -> float:
 class _Slot:
     name: str
     weight: float
-    x: float = 0.0       # нормализованное значение 0..1
-    p: float = 0.0       # вероятность выбора (пересчитывается)
-    full: bool = False   # x == 1.0
+    x: float = 0.0
+    p: float = 0.0
+    full: bool = False
 
 
 def _clamp(v: float, lo: float, hi: float) -> float:
@@ -49,7 +48,6 @@ def _p_linear(target: float, t0: float, t1: float) -> float:
 
 
 def _recompute_probs(slots: list[_Slot]) -> None:
-    """p_i ∝ weight_i для незаполненных, 0 для заполненных."""
     active = [s for s in slots if not s.full]
     total_w = sum(s.weight for s in active)
     for s in slots:
@@ -61,18 +59,12 @@ def _recompute_probs(slots: list[_Slot]) -> None:
 
 def eval_to_params(target: float, seed: int | None = None) -> dict:
     """
-    Обратная к params_to_eval. Возвращает dict с rows/cols/ntypes/nptypes/perc/weather/temp.
-
-    Стратегия:
-    - weather/temp — вероятностное включение p(target), вычитаем вклад из бюджета.
-    - rows/cols, ntypes, nptypes, perc — итеративный бюджет:
-      на каждом шаге выбираем слот по p ∝ weight (незаполненные),
-      вкладываем step бюджета (Δx = step / weight), пересчитываем p.
+    Обратная. Возвращает dict с rows/cols/ntypes/nptypes/perc/weather/temp.
     """
     target = _clamp(target, 0.0, 1.0)
     rng = random.Random(seed)
 
-    # --- 1. weather / temp: вероятность зависит от исходного target ---
+    # --- 1. weather / temp: вероятность зависит от исходного таргета ---
     weather = rng.random() < _p_linear(target, 0.2, 0.6)
     if weather:
         target -= 0.15
@@ -93,8 +85,8 @@ def eval_to_params(target: float, seed: int | None = None) -> dict:
     ]
     _recompute_probs(slots)
 
-    step = 0.01          # шаг бюджета
-    alpha = 0.15         # «забывание» вероятности выбранного слота
+    step = 0.01
+    alpha = 0.15
 
     guard = 0
     max_iter = 10_000
@@ -114,11 +106,11 @@ def eval_to_params(target: float, seed: int | None = None) -> dict:
                 chosen = s
                 break
 
-        # Вклад: step бюджета -> Δx = step / weight
+        # Вклад: step бюджета
         delta_x = step / chosen.weight
         room = 1.0 - chosen.x
         delta_x = min(delta_x, room)
-        used = delta_x * chosen.weight   # фактически потраченный бюджет
+        used = delta_x * chosen.weight
 
         chosen.x += delta_x
         target -= used
@@ -131,15 +123,13 @@ def eval_to_params(target: float, seed: int | None = None) -> dict:
             chosen.p *= (1.0 - alpha)
         _recompute_probs(slots)
 
-    # --- 3. нормализованные x -> параметры ---
+    # --- 3. нормализованные параметры ---
     x = {s.name: s.x for s in slots}
 
-    # rows/cols: A = a * b, a,b ∈ [0,1]. Бюджет x["rows_cols"] = a*b.
     C = x["rows_cols"]  # a*b = C
     if C <= 0:
         a = b = 0.0
     else:
-        # a ∈ [C, 1], b = C/a ∈ [C, 1]. Случайно (детерминированно) из [C, 1].
         a = rng.uniform(C, 1.0)
         b = C / a
         # clamp (на случай погрешности)
@@ -150,12 +140,11 @@ def eval_to_params(target: float, seed: int | None = None) -> dict:
     cols = int(round(10 + b * 55))
     rows = int(_clamp(rows, 10, 65))
     cols = int(_clamp(cols, 10, 65))
-    # x_rows_cols = rows_n * cols_n; rows_n = cols_n = sqrt(x)
 
     ntypes = int(round(1 + x["ntypes"] * 24))
     nptypes = int(round(x["nptypes"] * 3))
 
-    # perc: x_perc = (perc/60) * max_rc_n, max_rc_n = (max(rows,cols)-10)/55
+    # x_perc = (perc/60) * max_rc_n, max_rc_n = (max(rows,cols)-10)/55
     max_rc_n = (max(rows, cols) - 10) / 55
     if max_rc_n > 0:
         perc = int(round(x["perc"] / max_rc_n * 60))

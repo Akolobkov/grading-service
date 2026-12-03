@@ -9,8 +9,8 @@ _PARSER = Parser(_CXX)
 _NORMALIZE = {
     "identifier": "ident",
     "field_identifier": "ident",
-    "type_identifier": "type",         # vector, string → type
-    "namespace_identifier": "type",    # std → type
+    "type_identifier": "type",
+    "namespace_identifier": "type",
     "number_literal": "literal",
     "string_literal": "literal",
     "raw_string_literal": "literal",
@@ -43,9 +43,6 @@ def _node_text(node: Node, source: bytes) -> str:
 def tokenize(code: str) -> list[str]:
     """
     Токенизирует C++ код: возвращает нормализованную последовательность токенов.
-
-    Идентификаторы → "ident", литералы → "literal", типы → "type".
-    Комментарии выкидываются. Операторы и ключевые слова — как есть.
     """
     source = code.encode("utf-8")
     tree = _PARSER.parse(source)

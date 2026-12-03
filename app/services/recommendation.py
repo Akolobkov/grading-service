@@ -17,7 +17,7 @@ def _normalize_aggregate(
     lint_score: float | None,
     functional_score: float | None,
 ) -> float:
-    """0..1 — агрегат успеваемости по трём осям."""
+    """агрегат успеваемости по трём осям."""
     parts = [(score_ratio, W_QUALITY)]
     if lint_score is not None:
         parts.append((lint_score / 10.0, W_LINT))

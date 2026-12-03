@@ -22,14 +22,12 @@ WEIGHT_FOR_ZERO = 20.0
 
 async def run_cppcheck(code: str, language: str) -> tuple[list[dict], list[str]]:
     """
-    Запускает cppcheck на временном файле (stdin + --xml-version=2
-    в cppcheck 2.17.1 не работает — пустой/битый XML).
+    Запускает cppcheck на временном файле
     """
     if language != "cpp":
         return [], [f"unsupported_language:{language}"]
 
-    # tmpfs: /tmp в контейнере — это overlay, но для короткого файла ок.
-    # Если хочется быстрее — монтируйте tmpfs на /tmp в docker-compose.
+
     tmp_path = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -61,23 +59,17 @@ async def run_cppcheck(code: str, language: str) -> tuple[list[dict], list[str]]
             await proc.communicate()
             return [], ["cppcheck_timeout"]
 
-        # cppcheck: 0 = чисто, 1 = есть findings. Остальное — ошибка.
+        # cppcheck: 0 = чисто, 1 = есть findings.
         if proc.returncode not in (0, 1):
             return [], [
                 f"cppcheck_exit:{proc.returncode}:"
                 f"{stderr[:500].decode('utf-8', 'replace')}"
             ]
-
-        # Иногда cppcheck пишет в stderr, а XML — в stdout. Если stdout пуст,
-        # попробуем stderr (бывает при --xml-version=2 в некоторых версиях).
-        # cppcheck 2.17.1: прогресс ("Checking ...") -> stdout, XML -> stderr.
-        # Берём тот поток, который начинается с '<' (после strip).
         if stderr.strip().startswith(b"<"):
             xml_bytes = stderr
         elif stdout.strip().startswith(b"<"):
             xml_bytes = stdout
         else:
-            # fallback: обрезаем до первого '<' в любом из потоков
             for candidate in (stderr, stdout):
                 idx = candidate.find(b"<")
                 if idx != -1:
@@ -185,7 +177,6 @@ async def grade_lint(db, submission: Submission) -> None:
     warnings, errors = await run_cppcheck(submission.code, submission.language)
 
     if errors and not warnings:
-        # Инструмент не отработал — не врём скором
         submission.lint_score = None
         submission.lint_feedback = {
             "summary": None,

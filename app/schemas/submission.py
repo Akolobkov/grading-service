@@ -51,7 +51,6 @@ class SubmissionResult(BaseModel):
     functional_version: str | None = None
     lint_version: str | None = None
 
-    # Служебное: читается из ORM, но не отдаётся в JSON
     lint_feedback: dict | None = Field(default=None, exclude=True)
 
     @field_validator("functional_metrics", mode="before")

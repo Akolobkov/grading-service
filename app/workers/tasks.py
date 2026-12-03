@@ -16,7 +16,6 @@ async def grade_submission(ctx: dict, submission_id: int) -> dict:
         if submission is None:
             return {"submission_id": submission_id, "status": "not_found"}
 
-        # Разрешаем retry при зависшем "grading"
         if submission.status not in ("pending", "grading"):
             return {"submission_id": submission_id, "status": submission.status}
 
