@@ -59,7 +59,6 @@ async def run_cppcheck(code: str, language: str) -> tuple[list[dict], list[str]]
             await proc.communicate()
             return [], ["cppcheck_timeout"]
 
-        # cppcheck: 0 = чисто, 1 = есть findings.
         if proc.returncode not in (0, 1):
             return [], [
                 f"cppcheck_exit:{proc.returncode}:"
@@ -105,7 +104,6 @@ async def run_cppcheck(code: str, language: str) -> tuple[list[dict], list[str]]
             else:
                 norm_sev = "note"
 
-            # syntaxError и т.п. — проблема инструмента, не студента
             if rule_id in (
                 "syntaxError",
                 "unknownMacro",

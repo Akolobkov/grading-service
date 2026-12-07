@@ -4,7 +4,6 @@
 Версионируется вместе с lint_version в app/services/lint.py.
 """
 
-# rule_id -> {title, why, fix}
 LINT_EXPLANATIONS: dict[str, dict[str, str]] = {
     # --- неопределённое поведение / безопасность ---
     "uninitvar": {
@@ -82,7 +81,6 @@ LINT_EXPLANATIONS: dict[str, dict[str, str]] = {
         "fix": "Проверяйте, что индекс >= 0, перед обращением.",
     },
 
-    # --- потенциальные баги ---
     "useClosedFile": {
         "title": "Использование закрытого файла",
         "why": "Файл уже закрыт, но с ним продолжают работать. Результат не определён.",
@@ -198,21 +196,18 @@ LINT_EXPLANATIONS: dict[str, dict[str, str]] = {
     },
 }
 
-# Fallback для неизвестных rule_id — чтобы студент не видел голый идентификатор
 DEFAULT_EXPLANATION: dict[str, str] = {
     "title": "Предупреждение статического анализатора",
     "why": "Анализатор обнаружил потенциальную проблему в коде.",
     "fix": "Обратитесь к документации cppcheck по идентификатору правила (rule_id).",
 }
 
-# --- веса для скоринга (используются в score_lint) ---
 SEVERITY_WEIGHT: dict[str, float] = {
     "error": 3.0,
     "warning": 2.0,
     "note": 1.0,
 }
 
-# По rule_id, точное совпадение. Всё, чего нет — DEFAULT_CATEGORY_WEIGHT
 CATEGORY_WEIGHT: dict[str, float] = {
     "uninitvar": 3.0,
     "uninitStructMember": 3.0,

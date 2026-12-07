@@ -6,7 +6,7 @@ from Levenshtein import distance as levenshtein_distance
 
 
 class CParser:
-    """Анализирует только внешний вид и чистоту кода"""
+    """Анализирует внешний вид и чистоту кода"""
 
     def __init__(self, code: str):
         self.code = code

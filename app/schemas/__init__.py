@@ -1,6 +1,3 @@
-"""
-Реэкспорт всех схем — `from app.schemas import X` работает как раньше.
-"""
 from app.schemas.common import SubmissionStatus, TaskParams
 from app.schemas.measurement import Measurement
 from app.schemas.functional import FunctionalError, FunctionalMetrics

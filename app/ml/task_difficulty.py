@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 def params_to_eval(params: dict) -> float:
     """
-    Прямая формула. params — dict с rows/cols/ntypes/nptypes/perc/weather/temp.
+    params — dict rows/cols/ntypes/nptypes/perc/weather/temp
     """
     rows = params["rows"]
     cols = params["cols"]
@@ -64,7 +64,6 @@ def eval_to_params(target: float, seed: int | None = None) -> dict:
     target = _clamp(target, 0.0, 1.0)
     rng = random.Random(seed)
 
-    # --- 1. weather / temp: вероятность зависит от исходного таргета ---
     weather = rng.random() < _p_linear(target, 0.2, 0.6)
     if weather:
         target -= 0.15
@@ -76,7 +75,6 @@ def eval_to_params(target: float, seed: int | None = None) -> dict:
 
     target = max(0.0, target)
 
-    # --- 2. итеративный бюджет на непрерывные слоты ---
     slots = [
         _Slot("rows_cols", 0.15),
         _Slot("ntypes", 0.30),
@@ -106,7 +104,6 @@ def eval_to_params(target: float, seed: int | None = None) -> dict:
                 chosen = s
                 break
 
-        # Вклад: step бюджета
         delta_x = step / chosen.weight
         room = 1.0 - chosen.x
         delta_x = min(delta_x, room)
@@ -123,16 +120,14 @@ def eval_to_params(target: float, seed: int | None = None) -> dict:
             chosen.p *= (1.0 - alpha)
         _recompute_probs(slots)
 
-    # --- 3. нормализованные параметры ---
     x = {s.name: s.x for s in slots}
 
-    C = x["rows_cols"]  # a*b = C
+    C = x["rows_cols"]
     if C <= 0:
         a = b = 0.0
     else:
         a = rng.uniform(C, 1.0)
         b = C / a
-        # clamp (на случай погрешности)
         a = _clamp(a, 0.0, 1.0)
         b = _clamp(b, 0.0, 1.0)
 
@@ -144,7 +139,6 @@ def eval_to_params(target: float, seed: int | None = None) -> dict:
     ntypes = int(round(1 + x["ntypes"] * 24))
     nptypes = int(round(x["nptypes"] * 3))
 
-    # x_perc = (perc/60) * max_rc_n, max_rc_n = (max(rows,cols)-10)/55
     max_rc_n = (max(rows, cols) - 10) / 55
     if max_rc_n > 0:
         perc = int(round(x["perc"] / max_rc_n * 60))

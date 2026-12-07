@@ -18,7 +18,6 @@ P90_QUANTILE = 0.9
 def _aggregate(measurements: list[dict]) -> tuple[float, float, int | None]:
     """
     Возвращает (max_time_ms, max_memory_kb, input_size).
-    input_size — только если он одинаковый во всех замерах, иначе None.
     """
     max_time = max(m["time_ms"] for m in measurements)
     max_mem = max(m["memory_kb"] for m in measurements)
@@ -29,9 +28,7 @@ def _aggregate(measurements: list[dict]) -> tuple[float, float, int | None]:
 
 def _complexity_hint(measurements: list[dict]) -> str:
     """
-    Грубая оценка асимптотики: наклон log(time) ~ log(input_size).
-    < 1.3 — linear, < 2.3 — quadratic, иначе unknown.
-    Не влияет на скор, только информационное поле.
+    Оценка асимптотики
     """
     pts = [
         (m["input_size"], m["time_ms"])
@@ -85,7 +82,6 @@ async def _get_thresholds(
     if p50 is None or p90 is None or n < MIN_GROUP_SIZE:
         return None
     if p90 <= p50:
-        # Вырожденная группа (все замеры одинаковы) — не делим на ноль
         return None
 
     return float(p50), float(p90), int(n)
@@ -106,7 +102,6 @@ def _score_from_thresholds(value: float, p50: float, p90: float) -> float:
 async def grade_functional(db: AsyncSession, submission: Submission) -> None:
     """
     Считает functional_score по замерам и пишет в submission.
-    Не делает commit — это ответственность вызывающего (grade_submission).
     """
     raw = submission.measurements
 
@@ -130,8 +125,6 @@ async def grade_functional(db: AsyncSession, submission: Submission) -> None:
 
     hint = _complexity_hint(raw)
 
-    # Всегда пишем metrics и материализованные колонки — даже если порогов нет.
-    # Это сырые данные для калибровки на альфе.
     submission.functional_metrics = {
         "max_time_ms": max_time,
         "max_memory_kb": max_mem,

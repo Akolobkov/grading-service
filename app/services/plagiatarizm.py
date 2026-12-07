@@ -57,7 +57,7 @@ async def _find_candidates(
     db: AsyncSession,
     submission: Submission,
 ) -> list[Submission]:
-    """Находит сабмиты-кандидаты для сравнения: то же задание, другой студент, оценённые."""
+    """Находит кандидатов для сравнения: та же лаба/задание, другой студент, оценённые."""
     stmt = select(Submission).where(
         Submission.task_external_id == submission.task_external_id,
         Submission.student_external_id != submission.student_external_id,

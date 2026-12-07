@@ -70,7 +70,7 @@ class SubmissionResult(BaseModel):
 class SubmissionDetails(SubmissionResult):
     """Карточка + полные детали."""
     feedback: dict | None = None
-    lint_feedback: dict | None = None   # ← переопределяет exclude=True
+    lint_feedback: dict | None = None
 
 
 class SubmissionStatusResult(BaseModel):
