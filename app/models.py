@@ -129,3 +129,4 @@ class PlagiarismPair(Base):
         Index("ix_plagiarism_a", "submission_a_id"),
         Index("ix_plagiarism_b", "submission_b_id"),
     )
+

@@ -1,6 +1,6 @@
 import logging
 
-from sqlalchemy import select
+from sqlalchemy import select, case
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ml.ngrams import build_ngrams
@@ -15,10 +15,6 @@ async def compute_plagiarism_for_submission(
     submission: Submission,
     ngram_size: int = 3,
 ) -> int:
-    """
-    Сравнивает сабмит со всеми кандидатами и записывает результаты
-    в plagiarism_pairs. Возвращает количество сравнений.
-    """
     if submission.tokens is None:
         logger.warning(
             "Submission %s has no tokens, skipping plagiarism",
@@ -26,7 +22,7 @@ async def compute_plagiarism_for_submission(
         )
         return 0
 
-    candidates = await _find_candidates(db, submission)
+    candidates = await _rank_candidates(db, submission)
 
     ngrams_a = build_ngrams(submission.tokens, n=ngram_size)
 
@@ -53,16 +49,33 @@ async def compute_plagiarism_for_submission(
     return written
 
 
-async def _find_candidates(
+async def _rank_candidates(
     db: AsyncSession,
     submission: Submission,
 ) -> list[Submission]:
-    """Находит кандидатов для сравнения: та же лаба/задание, другой студент, оценённые."""
-    stmt = select(Submission).where(
-        Submission.task_external_id == submission.task_external_id,
-        Submission.student_external_id != submission.student_external_id,
-        Submission.status == "graded",
-        Submission.tokens.isnot(None),
-        Submission.id != submission.id,
+    """
+    Кандидаты, отсортированные лексикографически:
+      1) совпадение task_external_id (0 — совпало, 1 — нет)
+      2) совпадение task_weather
+      3) совпадение task_temp
+    Без жёсткого отсечения, кроме технического tokens IS NOT NULL.
+    """
+    same_lab = case(
+        (Submission.task_external_id == submission.task_external_id, 0), else_=1
+    )
+    same_weather = case(
+        (Submission.task_weather == submission.task_weather, 0), else_=1
+    )
+    same_temp = case(
+        (Submission.task_temp == submission.task_temp, 0), else_=1
+    )
+
+    stmt = (
+        select(Submission)
+        .where(
+            Submission.id != submission.id,
+            Submission.tokens.isnot(None),
+        )
+        .order_by(same_lab, same_weather, same_temp, Submission.id)
     )
     return list((await db.execute(stmt)).scalars().all())
